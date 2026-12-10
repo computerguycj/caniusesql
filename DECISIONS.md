@@ -10,6 +10,11 @@ Context: <optional — link to commit, file, or issue>
 
 ---
 
+## 2026-12-10 - API hosting: Container Apps consumption plan with cost guardrails
+Chose: Azure Container Apps consumption plan, westus2, scale to zero, max 1 replica at 0.25 vCPU / 0.5 GiB, environment created with `--logs-destination none`, $1 monthly budget alert. The deploy identity is an app registration with a federated credential for `repo:computerguycj/caniusesql:environment:production`, Contributor on the container app only. TrustedNetworks to be set from observed traffic (opt-in `ClientIp` debug log), not guessed.
+Rejected: Log Analytics (bills per GB; console log streaming is enough for now); Contributor on the resource group (more than `az containerapp update` needs); higher max replicas (raises the worst-case bill).
+Context: pay-as-you-go has no hard spending cap; the free grant (180k vCPU-s, 360k GiB-s, 2M requests a month) should cover the site, and the worst case at 1 replica running all month is roughly $10–15. Runbook: docs/deploy-api.md.
+
 ## 2026-11-15 - MCP server has two tools: search, then look up by slug
 Chose: `search_commands(query, limit)` returns name, slug, category and description for each match; `check_compatibility(slug, dialects)` returns one command's support per dialect. Each description tells the model to search first and pass the slug on. Search (`CommandCatalog.Search`) needs every keyword to match the start of a word in the name, slug, category, description or overview, and ranks name and slug matches first. An unknown slug or dialect is an error that says what to do next; `postgres`, `mssql`, `tsql` and spaced or hyphenated spellings resolve to data.json's dialect keys. The server runs over stdio (server/src/CanIUseSql.Mcp, official C# SDK).
 Rejected: one tool that fuzzy-matches the name itself (simpler to call, but it hides which entry it picked, and a wrong guess looks like a right answer); plain substring matching in search ("CTE" also returned the collation entry, because "character" contains "cte").
