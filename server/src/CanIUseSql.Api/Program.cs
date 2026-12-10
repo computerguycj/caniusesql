@@ -91,7 +91,21 @@ var app = builder.Build();
 // Fail fast: load the catalog now, not on the first request.
 app.Services.GetRequiredService<CommandCatalog>();
 
-// First, so everything after it (the rate limiter, logs) sees the client IP.
+// Off by default. Setting the "ClientIp" log category to Debug (env var
+// Logging__LogLevel__ClientIp=Debug) logs the connecting peer and the raw
+// X-Forwarded-For header, to check what the hosting proxies actually send
+// before choosing ForwardedHeaders:TrustedNetworks. Turn it off afterwards.
+var clientIpLog = app.Services.GetRequiredService<ILoggerFactory>().CreateLogger("ClientIp");
+app.Use(async (context, next) =>
+{
+    if (clientIpLog.IsEnabled(LogLevel.Debug))
+        clientIpLog.LogDebug("Peer {Peer}, X-Forwarded-For {ForwardedFor}",
+            context.Connection.RemoteIpAddress, context.Request.Headers["X-Forwarded-For"].ToString());
+    await next();
+});
+
+// First (after the diagnostic above), so everything after it (the rate
+// limiter, logs) sees the client IP.
 app.UseForwardedHeaders();
 app.UseExceptionHandler();
 app.UseStatusCodePages();

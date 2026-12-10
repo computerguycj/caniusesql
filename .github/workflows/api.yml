@@ -75,8 +75,9 @@ jobs:
           cache-to: type=gha,mode=max
 
   # Skipped until the Azure setup (chunk 5) sets the repository variables.
-  # Signs in with OpenID Connect: Azure trusts this repo's main branch
-  # directly, so no Azure password or key is stored in GitHub.
+  # Signs in with OpenID Connect: Azure trusts tokens for this repo's
+  # `production` environment, so no Azure password or key is stored in
+  # GitHub. Setup steps: docs/deploy-api.md.
   deploy:
     needs: image
     if: github.ref == 'refs/heads/main' && vars.AZURE_CONTAINER_APP != ''
